@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Wonders of the Jet Stream — Interactive Atmospheric Canvas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #070d18;
+      color: #e2e8f0;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      backdrop-filter: blur(12px);
+    }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-100">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-6 border-b border-slate-800">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-300 text-xs font-semibold mb-2">
+          <i data-lucide="wind" class="w-3.5 h-3.5"></i>
+          <span>NOAA &amp; NSIDC Verified Edition</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          The Wonders of the Jet Stream
+        </h1>
+        <p class="text-sm text-slate-400 mt-1 max-w-2xl">
+          Interactive upper-troposphere simulator, Rossby wave explorer, and fact-checked atmospheric science guide.
+        </p>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0" aria-label="Main sections">
+        <button type="button" data-tab="sim-view" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/20">
+          Interactive Canvas
+        </button>
+        <button type="button" data-tab="science-view" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800/80 text-slate-300 hover:bg-slate-700/80">
+          Science &amp; Accuracy
+        </button>
+        <button type="button" data-tab="quiz-view" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800/80 text-slate-300 hover:bg-slate-700/80">
+          Accuracy Quiz
+        </button>
+        <button type="button" data-tab="sources-view" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800/80 text-slate-300 hover:bg-slate-700/80">
+          Sources
+        </button>
+      </nav>
+    </header>
+
+    <!-- VIEW 1: INTERACTIVE CANVAS SIMULATOR -->
+    <main id="sim-view" class="tab-panel mt-6 space-y-6">
+      <!-- Top KPI Strip -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="glass-panel rounded-2xl p-4">
+          <div class="text-xs font-medium text-slate-400">Core Altitude</div>
+          <div class="text-xl font-bold text-white mt-1">~30,000 ft <span class="text-xs font-normal text-sky-300">(9.1 km)</span></div>
+          <div class="text-xs text-slate-400 mt-1">4–9 mi in mid-to-upper troposphere</div>
+        </div>
+        <div class="glass-panel rounded-2xl p-4">
+          <div class="text-xs font-medium text-slate-400">Active Jet Streak</div>
+          <div id="kpi-speed" class="text-xl font-bold text-sky-300 mt-1">165 mph</div>
+          <div id="kpi-speed-conv" class="text-xs text-slate-400 mt-1">143 kts · 266 km/h</div>
+        </div>
+        <div class="glass-panel rounded-2xl p-4">
+          <div class="text-xs font-medium text-slate-400">Polar Jet Zone</div>
+          <div id="kpi-polar-lat" class="text-xl font-bold text-white mt-1">45°–55° N</div>
+          <div id="kpi-season-note" class="text-xs text-slate-400 mt-1">Winter: shifted south, stronger contrast</div>
+        </div>
+        <div class="glass-panel rounded-2xl p-4">
+          <div class="text-xs font-medium text-slate-400">Pattern Mode</div>
+          <div id="kpi-pattern" class="text-xl font-bold text-amber-300 mt-1">Wavy (Negative AO)</div>
+          <div id="kpi-pattern-note" class="text-xs text-slate-400 mt-1">Deep troughs &amp; ridges; slower progression</div>
+        </div>
+      </section>
+
+      <!-- Canvas + Controls Grid -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Interactive HTML5 Canvas -->
+        <div class="lg:col-span-8 glass-panel rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-white">Upper-Air Flow &amp; Rossby Wave Canvas (250–300 mb)</h2>
+              <p class="text-xs text-slate-400">Particles flow west-to-east due to the Coriolis effect; click any zone on the canvas to inspect.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="toggle-play-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">
+                <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                <span id="play-label">Pause</span>
+              </button>
+              <button type="button" id="reset-sim-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="canvas-wrap" class="relative w-full h-80 sm:h-96 rounded-xl overflow-hidden bg-slate-950 border border-slate-800">
+            <canvas id="jet-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+          </div>
+
+          <!-- Legend & Click Readout -->
+          <div class="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-slate-800/80">
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1.5 rounded-full bg-sky-400 inline-block"></span> Polar Jet (50°–60°N)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1.5 rounded-full bg-amber-400 inline-block"></span> Subtropical Jet (~30°N)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400 inline-block"></span> Shortwave Disturbance</span>
+            </div>
+            <div id="canvas-inspect" class="text-xs text-sky-300 font-medium">
+              Tip: Click anywhere on the canvas to inspect latitude &amp; air mass.
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls Panel -->
+        <aside class="lg:col-span-4 glass-panel rounded-2xl p-5 space-y-5">
+          <div>
+            <h3 class="text-sm font-bold text-white mb-2">1. Season ("Follow the Sun")</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-season="winter" class="season-btn px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 transition">
+                Winter (Stronger)
+              </button>
+              <button type="button" data-season="summer" class="season-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                Summer (Poleward)
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-sm font-bold text-white mb-2">2. Wave Pattern &amp; Climate Mode</h3>
+            <div class="space-y-2">
+              <button type="button" data-pattern="zonal" class="pattern-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                Zonal Flow (Positive AO) — Faster, flatter track
+              </button>
+              <button type="button" data-pattern="wavy" class="pattern-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 border border-sky-400/50 text-sky-200 transition">
+                Wavy Rossby (Negative AO) — Deep ridges &amp; troughs
+              </button>
+              <button type="button" data-pattern="elnino" class="pattern-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                El Niño Shift — Subtropical jet pushed south
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="speed-slider" class="text-sm font-bold text-white">3. Jet Streak Speed</label>
+              <span id="speed-badge" class="text-xs font-bold text-sky-300">165 mph</span>
+            </div>
+            <input id="speed-slider" type="range" min="80" max="275" step="5" value="165" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+              <span>80 mph</span>
+              <span>110 mph avg</span>
+              <span>275+ mph peak</span>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-2 border-t border-slate-800">
+            <h3 class="text-sm font-bold text-white">4. Atmospheric Layers</h3>
+            <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+              <span>Show Weather Zones (Ridges &amp; Troughs)</span>
+              <input id="toggle-zones" type="checkbox" checked class="w-4 h-4 rounded accent-sky-400" />
+            </label>
+            <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+              <span>Show Embedded Shortwaves (23–35 mph)</span>
+              <input id="toggle-shortwaves" type="checkbox" checked class="w-4 h-4 rounded accent-fuchsia-400" />
+            </label>
+          </div>
+
+          <!-- Dynamic Aviation & Weather Note -->
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 p-3.5 text-xs text-slate-300 space-y-1.5">
+            <div class="font-semibold text-white flex items-center gap-1.5">
+              <i data-lucide="plane" class="w-3.5 h-3.5 text-sky-400"></i>
+              <span>Live Simulation Insight</span>
+            </div>
+            <p id="sim-insight-text" class="leading-relaxed text-slate-300">
+              In winter, sharp Arctic-to-tropical temperature contrasts drive polar jet streaks up to 275+ mph. Embedded shortwaves move ~35 mph east, triggering surface storms along troughs.
+            </p>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <!-- VIEW 2: SCIENCE & ACCURACY EXPLORER -->
+    <section id="science-view" class="tab-panel hidden mt-6 space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Topic Selector + Deep Dive -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap gap-2" id="topic-pills">
+            <button type="button" data-topic="coriolis" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950">Coriolis &amp; Formation</button>
+            <button type="button" data-topic="types" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Polar vs. Subtropical</button>
+            <button type="button" data-topic="rossby" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Rossby Waves</button>
+            <button type="button" data-topic="forecast" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">NOAA Forecasting &amp; El Niño</button>
+            <button type="button" data-topic="arctic" class="topic-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Arctic Amplification Debate</button>
+          </div>
+
+          <article id="topic-content" class="space-y-3 pt-2">
+            <!-- Populated by JS -->
+          </article>
+        </div>
+
+        <!-- Chart.js Speed Benchmarks -->
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-5 flex flex-col">
+          <h2 class="text-base font-bold text-white">NOAA Wind vs. Wave Speed Benchmarks</h2>
+          <p class="text-xs text-slate-400 mt-1 mb-4">
+            Notice the key distinction: air inside a jet stream moves much faster (110–275+ mph) than the weather-producing shortwaves (23–35 mph) traveling along it.
+          </p>
+          <div class="relative h-72 w-full">
+            <canvas id="speed-chart"></canvas>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-3">
+            Sources: <a href="https://www.noaa.gov/jetstream/global/jet-stream" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">NOAA JetStream</a>,
+            <a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/what-the-jet-stream" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">NOAA NESDIS</a>,
+            <a href="https://www.noaa.gov/jetstream/upper-air-charts/longwaves-and-shortwaves" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">NOAA Longwaves &amp; Shortwaves</a>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Common Myths vs. Accurate Science Table -->
+      <div class="glass-panel rounded-2xl p-5 overflow-x-auto">
+        <h2 class="text-base font-bold text-white mb-3">Accuracy Corrections: Common Myths vs. Verified Science</h2>
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-slate-700 text-slate-400">
+              <th class="py-2.5 pr-4 font-semibold">Common Misconception</th>
+              <th class="py-2.5 pr-4 font-semibold">Accurate Atmospheric Science</th>
+              <th class="py-2.5 font-semibold">Reference</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/80 text-slate-300">
+            <tr>
+              <td class="py-3 pr-4 text-rose-300">"The jet stream is a single thin line in the stratosphere."</td>
+              <td class="py-3 pr-4">Earth has <strong>four primary jet streams</strong> (two polar, two subtropical) in the <strong>mid-to-upper troposphere</strong> (4–9 miles / ~30,000 ft), hundreds of miles wide like a river of air.</td>
+              <td class="py-3"><a href="https://www.noaa.gov/jetstream/global/jet-stream" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">NOAA JetStream</a></td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 text-rose-300">"Rossby longwaves move east at 100+ mph."</td>
+              <td class="py-3 pr-4">Winds <em>inside</em> the wave can blow at 100 kt (115 mph), but the <strong>longwave pattern itself moves slowly</strong> (or even stalls/retrogrades), causing multi-day or multi-week weather regimes.</td>
+              <td class="py-3"><a href="https://www.noaa.gov/jetstream/upper-air-charts/longwaves-and-shortwaves" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">NOAA Longwaves</a></td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 text-rose-300">"Arctic sea-ice loss definitely makes the jet stream wavier everywhere."</td>
+              <td class="py-3 pr-4">While reduced pole-to-equator temperature gradients are linked in some studies to slower, wavier jets, <strong>NSIDC notes climate models and studies disagree</strong>, and natural variability plays a major role.</td>
+              <td class="py-3"><a href="https://nsidc.org/learn/ask-scientist/declining-sea-ice-changing-atmosphere" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">NSIDC</a></td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 text-rose-300">"The jet stream stays at the same latitude all year."</td>
+              <td class="py-3 pr-4">Jet streams <strong>"follow the Sun"</strong>—shifting poleward in spring/summer (near the U.S.–Canada border) and equatorward in autumn/winter, when stronger temperature contrasts produce faster winds.</td>
+              <td class="py-3"><a href="https://www.noaa.gov/jetstream/global/jet-stream" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">NOAA JetStream</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ACCURACY QUIZ -->
+    <section id="quiz-view" class="tab-panel hidden mt-6">
+      <div class="glass-panel rounded-2xl p-6 max-w-3xl mx-auto space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Jet Stream Accuracy Check</h2>
+            <p class="text-xs text-slate-400">Test your understanding of NOAA-verified jet stream physics and forecasting.</p>
+          </div>
+          <div id="quiz-score-badge" class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold">
+            Score: 0 / 5
+          </div>
+        </div>
+
+        <div id="quiz-container" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: VERIFIED SOURCES -->
+    <section id="sources-view" class="tab-panel hidden mt-6">
+      <div class="glass-panel rounded-2xl p-6 space-y-4">
+        <h2 class="text-lg font-bold text-white">Verified Scientific Sources</h2>
+        <p class="text-sm text-slate-300">
+          Every altitude, wind speed, latitude, and climate nuance in this interactive canvas was fact-checked against official NOAA and NSIDC educational and research resources:
+        </p>
+        <ul class="space-y-3 text-sm text-slate-300 list-disc pl-5">
+          <li>
+            <a href="https://www.noaa.gov/jetstream/global/jet-stream" target="_blank" rel="noopener noreferrer" class="text-sky-400 font-semibold underline">NOAA JetStream — The Jet Stream</a>: Covers the Coriolis effect, Earth's equatorial vs. polar rotational speed (&gt;1,000 mph to 0 mph), polar (50°–60°) and subtropical (~30°) latitudes, 4–8 mile height (~30,000 ft), 275+ mph peak speeds, and seasonal "follow the Sun" migration.
+          </li>
+          <li>
+            <a href="https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/what-the-jet-stream" target="_blank" rel="noopener noreferrer" class="text-sky-400 font-semibold underline">NOAA NESDIS — What Is the Jet Stream?</a>: Covers the four primary jet streams, 110 mph average speed, 250+ mph winter peaks, 5–9 mile mid-to-upper troposphere altitude, west-to-east aviation boosts, El Niño southward shifts, and GOES-16 / GOES-R infrared water vapor tracking.
+          </li>
+          <li>
+            <a href="https://www.noaa.gov/jetstream/upper-air-charts/longwaves-and-shortwaves" target="_blank" rel="noopener noreferrer" class="text-sky-400 font-semibold underline">NOAA JetStream — Longwaves and Shortwaves</a>: Details Carl Rossby's 1930s discovery, 3,700–5,000+ mile longwaves (typically 4–5 around the globe), slow wave motion vs. 100 kt internal wind, and embedded shortwaves (23 mph summer / 35 mph winter) that instigate precipitation.
+          </li>
+          <li>
+            <a href="https://oceanservice.noaa.gov/facts/rossby-wave.html" target="_blank" rel="noopener noreferrer" class="text-sky-400 font-semibold underline">NOAA National Ocean Service — What is a Rossby wave?</a>: Explains planetary waves in rotating fluids and how atmospheric Rossby waves transfer heat and mark surface low-pressure tracks.
+          </li>
+          <li>
+            <a href="https://sos.noaa.gov/catalog/datasets/earthnow-how-does-the-arctic-affect-extreme-weather/" target="_blank" rel="noopener noreferrer" class="text-sky-400 font-semibold underline">NOAA Science On a Sphere — Arctic Amplification &amp; Extreme Weather</a> and
+            <a href="https://nsidc.org/learn/ask-scientist/declining-sea-ice-changing-atmosphere" target="_blank" rel="noopener noreferrer" class="text-sky-400 font-semibold underline">NSIDC — Is Arctic sea ice loss changing the weather?</a>: Presents both the Arctic amplification waviness hypothesis and the active scientific debate over model disagreement and natural variability.
+          </li>
+          <li>
+            <a href="https://glisa.umich.edu/arctic-amplification-and-arctic-oscillation/" target="_blank" rel="noopener noreferrer" class="text-sky-400 font-semibold underline">GLISA — Arctic Amplification and Arctic Oscillation</a>: Explains positive vs. negative Arctic Oscillation phases and their effect on jet stream speed and waviness.
+          </li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ---------- STATE ----------
+    const state = {
+      activeTab: 'sim-view',
+      season: 'winter',       // 'winter' | 'summer'
+      pattern: 'wavy',        // 'zonal' | 'wavy' | 'elnino'
+      speedMph: 165,
+      showZones: true,
+      showShortwaves: true,
+      playing: true,
+      activeTopic: 'coriolis',
+      quizAnswers: {},
+      time: 0,
+      inspectText: 'Tip: Click anywhere on the canvas to inspect latitude & air mass.'
+    };
+
+    const TOPICS = {
+      coriolis: {
+        title: 'Why Jet Streams Form & Blow West-to-East',
+        summary: 'Jet streams form in the mid-to-upper troposphere where warm tropical air masses meet cold polar air masses.',
+        bullets: [
+          'Uneven solar heating makes the equator warm and the poles cold. Where warm air rises and cooler air sinks, strong horizontal temperature gradients generate upper-level wind.',
+          'Earth\'s surface rotates eastward at over 1,000 mph (1,600 km/h) at the equator, dropping to 0 mph at the poles.',
+          'Air moving poleward retains its eastward momentum, so it outpaces the slower-rotating surface below—creating west-to-east winds via the Coriolis effect.'
+        ],
+        link: 'https://www.noaa.gov/jetstream/global/jet-stream',
+        linkLabel: 'NOAA JetStream: Global Circulations'
+      },
+      types: {
+        title: 'Four Primary Jet Streams: Polar vs. Subtropical',
+        summary: 'Earth has four main jet streams—two polar and two subtropical—spanning 4 to 9 miles (~30,000 ft) high.',
+        bullets: [
+          'Polar Jet Streams: Located between 50° and 60° N/S latitude along the polar front; strongest in winter when temperature contrasts peak.',
+          'Subtropical Jet Streams: Located near 30° N/S latitude, typically slightly higher in altitude.',
+          'Speeds average ~110 mph overall, but winter polar jet streaks can exceed 250–275+ mph (239 kts / 442 km/h).',
+          'Seasonal shift: Jet streams "follow the Sun," migrating poleward near the U.S.–Canada border in summer and equatorward in winter.'
+        ],
+        link: 'https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/what-the-jet-stream',
+        linkLabel: 'NOAA NESDIS: What Is the Jet Stream?'
+      },
+      rossby: {
+        title: 'Rossby Longwaves & Embedded Shortwaves',
+        summary: 'Discovered by Carl Rossby in the 1930s, planetary waves steer surface highs, lows, and storm tracks.',
+        bullets: [
+          'Longwaves: Span 3,700–5,000+ miles (6,000–8,000+ km), with 3 to 7 waves (typically 4 or 5) encircling the hemisphere.',
+          'Slow wave vs. fast wind: Wind inside a longwave can blow at 100 kt (115 mph), yet the wave pattern itself moves slowly—creating persistent wet/cool troughs or warm/dry ridges.',
+          'Shortwaves: Smaller disturbances (<3,700 miles) embedded inside longwaves; they move east at ~23 mph in summer and ~35 mph in winter and act as the chief instigator of precipitation.'
+        ],
+        link: 'https://www.noaa.gov/jetstream/upper-air-charts/longwaves-and-shortwaves',
+        linkLabel: 'NOAA JetStream: Longwaves & Shortwaves'
+      },
+      forecast: {
+        title: 'NOAA Forecasting, Satellites, El Niño & Aviation',
+        summary: 'Forecasters track the jet stream using GOES-R infrared water-vapor imagery and 250–500 mb upper-air charts.',
+        bullets: [
+          'GOES-16 (GOES East) detects upper-level water vapor with infrared sensors, revealing the boundary between dry polar air and moist tropical air.',
+          'El Niño impacts: Warmer eastern equatorial Pacific waters push the subtropical jet southward, increasing winter lightning and tornado activity in the southern U.S.',
+          'Aviation: Commercial jets cruise in the mid-to-upper troposphere; flying west-to-east inside a jet stream saves fuel and cuts flight times.'
+        ],
+        link: 'https://www.nesdis.noaa.gov/about/k-12-education/atmosphere/what-the-jet-stream',
+        linkLabel: 'NOAA NESDIS: Satellites & El Niño'
+      },
+      arctic: {
+        title: 'Arctic Amplification & Current Scientific Debate',
+        summary: 'Whether rapid Arctic warming makes the jet stream consistently wavier remains an active area of climate research.',
+        bullets: [
+          'The Hypothesis: Faster Arctic warming shrinks the pole-to-equator temperature difference, which some studies link to a slower, wavier jet stream and stalled weather extremes.',
+          'The Nuance (NSIDC): Other peer-reviewed studies and climate models find a weak, inconsistent, or even opposite response—and early-2010s waviness did not persist uniformly.',
+          'Arctic Oscillation (AO): Day-to-day and seasonal swings between positive AO (faster, flatter jet) and negative AO (weaker, wavier jet) strongly modulate mid-latitude weather.'
+        ],
+        link: 'https://nsidc.org/learn/ask-scientist/declining-sea-ice-changing-atmosphere',
+        linkLabel: 'NSIDC: Arctic Sea Ice & Atmosphere'
+      }
+    };
+
+    const QUIZ_QUESTIONS = [
+      {
+        q: 'In which atmospheric layer do Earth’s four primary jet streams reside?',
+        options: ['Lower mesosphere (~40 miles up)', 'Mid-to-upper troposphere (~4–9 miles / ~30,000 ft)', 'Surface boundary layer (below 1 mile)'],
+        answer: 1,
+        explain: 'NOAA confirms jet streams flow in the mid-to-upper troposphere around 30,000 ft (4–9 miles), the same layer where commercial airliners cruise.'
+      },
+      {
+        q: 'Why do jet streams blow predominantly from west to east?',
+        options: ['Earth’s magnetic field pulls air eastward', 'Poleward-moving air retains its faster equatorial eastward momentum (Coriolis effect)', 'Ocean tides drag upper-level air'],
+        answer: 1,
+        explain: 'Earth’s surface rotates at >1,000 mph at the equator and 0 mph at the poles; air moving toward the poles retains eastward momentum relative to the surface.'
+      },
+      {
+        q: 'When a Rossby longwave has 100 kt (115 mph) winds inside it, how fast does the longwave pattern itself usually move?',
+        options: ['At 100 kt, matching the wind speed', 'Very slowly—and it can even stall or retrograde', 'At 275 mph'],
+        answer: 1,
+        explain: 'NOAA emphasizes not confusing wind speed inside the wave with the wave’s own progression; longwaves move slowly, causing persistent weather regimes.'
+      },
+      {
+        q: 'During which season are polar jet stream winds strongest, and why?',
+        options: ['Summer, because the Sun is highest', 'Winter, because the temperature contrast between polar and tropical air is largest', 'Autumn, due to equinox tides'],
+        answer: 1,
+        explain: 'Greater temperature differences between cold polar air and warm tropical air in winter drive stronger jet streaks (exceeding 250–275+ mph).'
+      },
+      {
+        q: 'What does the National Snow and Ice Data Center (NSIDC) say about Arctic sea-ice loss causing a wavier jet stream?',
+        options: ['All climate models agree it permanently doubles waviness', 'Scientists and climate models disagree—some show strong links, others weak or no correlation', 'Sea-ice loss stops the Coriolis effect'],
+        answer: 1,
+        explain: 'NSIDC highlights that while Arctic amplification is real, its exact effect on jet stream waviness remains actively debated across models and observations.'
+      }
+    ];
+
+    // ---------- DOM HELPERS ----------
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== tabId);
+      });
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tabId;
+        b.className = active
+          ? 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-sky-500 text-slate-950 shadow-lg shadow-sky-500/20'
+          : 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-800/80 text-slate-300 hover:bg-slate-700/80';
+      });
+      if (tabId === 'sim-view') resizeCanvas();
+      if (tabId === 'science-view' && !window.chartInitialized) initChart();
+    }
+
+    function updateKPIs() {
+      const mph = state.speedMph;
+      const kts = Math.round(mph * 0.868976);
+      const kmh = Math.round(mph * 1.60934);
+      document.getElementById('kpi-speed').textContent = `${mph} mph`;
+      document.getElementById('speed-badge').textContent = `${mph} mph`;
+      document.getElementById('kpi-speed-conv').textContent = `${kts} kts · ${kmh} km/h`;
+
+      const polarEl = document.getElementById('kpi-polar-lat');
+      const seasonNoteEl = document.getElementById('kpi-season-note');
+      if (state.season === 'winter') {
+        polarEl.textContent = '45°–55° N';
+        seasonNoteEl.textContent = 'Winter: shifted south, stronger contrast';
+      } else {
+        polarEl.textContent = '50°–60° N';
+        seasonNoteEl.textContent = 'Summer: poleward near U.S.–Canada border';
+      }
+
+      const patEl = document.getElementById('kpi-pattern');
+      const patNoteEl = document.getElementById('kpi-pattern-note');
+      const insightEl = document.getElementById('sim-insight-text');
+
+      if (state.pattern === 'zonal') {
+        patEl.textContent = 'Zonal (Positive AO)';
+        patNoteEl.textContent = 'Flatter west-to-east flow; cold air held north';
+        insightEl.textContent = `Positive AO keeps the polar jet faster and farther north (${state.season === 'winter' ? '45°–55°N' : '50°–60°N'}), confining cold Arctic air while shortwaves zip east at ~${state.season === 'winter' ? '35' : '23'} mph.`;
+      } else if (state.pattern === 'wavy') {
+        patEl.textContent = 'Wavy (Negative AO)';
+        patNoteEl.textContent = 'Deep troughs & ridges; slower progression';
+        insightEl.textContent = `Deep Rossby troughs (cool/wet) and ridges (warm/dry) slow down pattern progression, allowing weather systems to linger while jet streaks hit ${mph} mph.`;
+      } else {
+        patEl.textContent = 'El Niño Shift';
+        patNoteEl.textContent = 'Subtropical jet pushed south toward Gulf';
+        insightEl.textContent = `Warm eastern equatorial Pacific waters strengthen and push the subtropical jet southward, increasing southern U.S. storm tracks, lightning, and winter tornado potential.`;
+      }
+    }
+
+    function renderTopic(key) {
+      state.activeTopic = key;
+      document.querySelectorAll('.topic-btn').forEach(btn => {
+        const active = btn.dataset.topic === key;
+        btn.className = active
+          ? 'topic-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950'
+          : 'topic-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+      const t = TOPICS[key];
+      document.getElementById('topic-content').innerHTML = `
+        <h3 class="text-lg font-bold text-white">${t.title}</h3>
+        <p class="text-sm text-sky-200 font-medium">${t.summary}</p>
+        <ul class="space-y-2 text-sm text-slate-300 list-disc pl-5">
+          ${t.bullets.map(b => `<li>${b}</li>`).join('')}
+        </ul>
+        <div class="pt-2">
+          <a href="${t.link}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 hover:text-sky-300 underline">
+            <span>Read primary source: ${t.linkLabel}</span>
+          </a>
+        </div>
+      `;
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      let score = 0;
+      container.innerHTML = QUIZ_QUESTIONS.map((item, idx) => {
+        const chosen = state.quizAnswers[idx];
+        const answered = chosen !== undefined;
+        if (answered && chosen === item.answer) score++;
+        return `
+          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-4 space-y-2.5">
+            <div class="text-sm font-semibold text-white">${idx + 1}. ${item.q}</div>
+            <div class="grid grid-cols-1 gap-2">
+              ${item.options.map((opt, oIdx) => {
+                let cls = 'text-left px-3 py-2 rounded-lg text-xs font-medium border transition ';
+                if (!answered) {
+                  cls += 'bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-700';
+                } else if (oIdx === item.answer) {
+                  cls += 'bg-emerald-500/20 border-emerald-400 text-emerald-200';
+                } else if (oIdx === chosen) {
+                  cls += 'bg-rose-500/20 border-rose-400 text-rose-200';
+                } else {
+                  cls += 'bg-slate-800/40 border-slate-800 text-slate-500';
+                }
+                return `<button type="button" data-q="${idx}" data-o="${oIdx}" class="quiz-opt ${cls}">${opt}</button>`;
+              }).join('')}
+            </div>
+            ${answered ? `<p class="text-xs text-slate-300 pt-1"><strong class="${chosen === item.answer ? 'text-emerald-300' : 'text-amber-300'}">${chosen === item.answer ? 'Correct:' : 'Correction:'}</strong> ${item.explain}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+      document.getElementById('quiz-score-badge').textContent = `Score: ${score} / ${QUIZ_QUESTIONS.length}`;
+    }
+
+    // ---------- CHART.JS ----------
+    function initChart() {
+      window.chartInitialized = true;
+      const ctx = document.getElementById('speed-chart').getContext('2d');
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: [
+            'Summer Shortwave',
+            'Winter Shortwave',
+            'Avg Jet Stream',
+            '100 kt Longwave Wind',
+            'Winter Polar Peak'
+          ],
+          datasets: [{
+            label: 'Speed (mph)',
+            data: [23, 35, 110, 115, 275],
+            backgroundColor: ['#c084fc', '#a855f7', '#38bdf8', '#0ea5e9', '#f59e0b'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${c.raw} mph`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(148, 163, 184, 0.12)' },
+              ticks: { color: '#94a3b8' },
+              title: { display: true, text: 'Miles per hour (mph)', color: '#94a3b8' }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: '#e2e8f0', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // ---------- HTML5 CANVAS SIMULATION ----------
+    const canvas = document.getElementById('jet-canvas');
+    const ctx = canvas.getContext('2d');
+    const particles = Array.from({ length: 140 }, (_, i) => ({
+      x: Math.random(),
+      jet: i < 90 ? 'polar' : 'subtropical',
+      offset: (Math.random() - 0.5) * 0.045,
+      speedMult: 0.8 + Math.random() * 0.45
+    }));
+    const shortwaves = [0.18, 0.52, 0.84];
+
+    function resizeCanvas() {
+      const wrap = document.getElementById('canvas-wrap');
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function getPolarYNorm(xNorm) {
+      const base = state.season === 'winter' ? 0.36 : 0.25;
+      const amp = state.pattern === 'wavy' ? 0.13 : state.pattern === 'elnino' ? 0.08 : 0.035;
+      const waves = 2.5; // visible portion of 4-5 hemispheric Rossby waves
+      const phase = state.time * 0.12;
+      return base + amp * Math.sin(xNorm * Math.PI * 2 * waves - phase);
+    }
+
+    function getSubtropicalYNorm(xNorm) {
+      const base = state.pattern === 'elnino' ? 0.76 : 0.68;
+      const amp = state.pattern === 'elnino' ? 0.05 : 0.035;
+      const phase = state.time * 0.09;
+      return base + amp * Math.sin(xNorm * Math.PI * 2 * 2 - phase + 1.1);
+    }
+
+    function drawFrame() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w > 0 && h > 0) {
+        ctx.clearRect(0, 0, w, h);
+
+        // Background gradient (cold polar north to warm tropical south)
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#091529');
+        bg.addColorStop(0.55, '#0b182e');
+        bg.addColorStop(1, '#1a1523');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Latitude gridlines
+        const lats = [
+          { label: '70° N (Arctic)', y: 0.12 },
+          { label: '55° N (Polar Zone)', y: 0.32 },
+          { label: '30° N (Subtropical)', y: 0.68 },
+          { label: '15° N (Tropics)', y: 0.88 }
+        ];
+        ctx.lineWidth = 1;
+        ctx.font = '11px Inter, sans-serif';
+        lats.forEach(lat => {
+          const py = lat.y * h;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.beginPath();
+          ctx.moveTo(0, py);
+          ctx.lineTo(w, py);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
+          ctx.fillText(lat.label, 10, py - 5);
+        });
+
+        // Weather Zones (Ridges = Warm/Dry, Troughs = Cool/Wet)
+        if (state.showZones && state.pattern !== 'zonal') {
+          let lastLabeledX = -0.2;
+          for (let x = 0.08; x <= 0.92; x += 0.01) {
+            const prev = getPolarYNorm(x - 0.01);
+            const curr = getPolarYNorm(x);
+            const next = getPolarYNorm(x + 0.01);
+            const isPeak = curr < prev && curr < next;
+            const isTrough = curr > prev && curr > next;
+            if ((isPeak || isTrough) && (x - lastLabeledX > 0.15)) {
+              lastLabeledX = x;
+              const py = curr * h;
+              ctx.beginPath();
+              ctx.arc(x * w, isTrough ? py + 22 : py - 22, 22, 0, Math.PI * 2);
+              ctx.fillStyle = isTrough ? 'rgba(56, 189, 248, 0.14)' : 'rgba(251, 146, 60, 0.14)';
+              ctx.fill();
+              ctx.fillStyle = isTrough ? '#7dd3fc' : '#fdba74';
+              ctx.font = 'bold 10px Inter, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(isTrough ? 'TROUGH (Cool/Wet)' : 'RIDGE (Warm/Dry)', x * w, isTrough ? py + 26 : py - 18);
+              ctx.textAlign = 'left';
+            }
+          }
+        }
+
+        // Draw Jet Core Ribbons
+        const drawRibbon = (fn, color, width) => {
+          ctx.beginPath();
+          for (let i = 0; i <= 100; i++) {
+            const xNorm = i / 100;
+            const px = xNorm * w;
+            const py = fn(xNorm) * h;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        };
+        drawRibbon(getPolarYNorm, 'rgba(56, 189, 248, 0.22)', 22);
+        drawRibbon(getSubtropicalYNorm, 'rgba(245, 158, 11, 0.18)', 16);
+
+        // Animate wind particles
+        const dt = state.playing ? 0.016 : 0;
+        state.time += dt;
+        const speedFactor = (state.speedMph / 165) * 0.0045;
+
+        particles.forEach(p => {
+          if (state.playing) {
+            p.x += speedFactor * p.speedMult * (p.jet === 'polar' ? 1 : 0.72);
+            if (p.x > 1.02) p.x = -0.02;
+          }
+          const yNorm = (p.jet === 'polar' ? getPolarYNorm(p.x) : getSubtropicalYNorm(p.x)) + p.offset;
+          const px = p.x * w;
+          const py = yNorm * h;
+          ctx.beginPath();
+          ctx.moveTo(px - 14, py);
+          ctx.lineTo(px, py);
+          ctx.strokeStyle = p.jet === 'polar' ? 'rgba(125, 211, 252, 0.9)' : 'rgba(251, 191, 36, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+
+        // Embedded Shortwaves (23 mph summer / 35 mph winter)
+        if (state.showShortwaves) {
+          const swSpeed = state.season === 'winter' ? 0.0012 : 0.0008;
+          shortwaves.forEach((sx, idx) => {
+            if (state.playing) {
+              shortwaves[idx] = (sx + swSpeed) % 1.04;
+            }
+            const xNorm = shortwaves[idx];
+            const py = getPolarYNorm(xNorm) * h;
+            ctx.beginPath();
+            ctx.arc(xNorm * w, py, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#e879f9';
+            ctx.fill();
+            ctx.strokeStyle = '#fdf4ff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          });
+        }
+      }
+      requestAnimationFrame(drawFrame);
+    }
+
+    // ---------- EVENT LISTENERS ----------
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('.season-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.season = btn.dataset.season;
+        document.querySelectorAll('.season-btn').forEach(b => {
+          const active = b.dataset.season === state.season;
+          b.className = active
+            ? 'season-btn px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 transition'
+            : 'season-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        });
+        state.speedMph = state.season === 'winter' ? 165 : 105;
+        document.getElementById('speed-slider').value = state.speedMph;
+        updateKPIs();
+      });
+    });
+
+    document.querySelectorAll('.pattern-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.pattern = btn.dataset.pattern;
+        document.querySelectorAll('.pattern-btn').forEach(b => {
+          const active = b.dataset.pattern === state.pattern;
+          b.className = active
+            ? 'pattern-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 border border-sky-400/50 text-sky-200 transition'
+            : 'pattern-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        });
+        updateKPIs();
+      });
+    });
+
+    document.getElementById('speed-slider').addEventListener('input', (e) => {
+      state.speedMph = Number(e.target.value);
+      updateKPIs();
+    });
+
+    document.getElementById('toggle-zones').addEventListener('change', (e) => {
+      state.showZones = e.target.checked;
+    });
+
+    document.getElementById('toggle-shortwaves').addEventListener('change', (e) => {
+      state.showShortwaves = e.target.checked;
+    });
+
+    document.getElementById('toggle-play-btn').addEventListener('click', () => {
+      state.playing = !state.playing;
+      document.getElementById('play-label').textContent = state.playing ? 'Pause' : 'Play';
+    });
+
+    document.getElementById('reset-sim-btn').addEventListener('click', () => {
+      state.season = 'winter';
+      state.pattern = 'wavy';
+      state.speedMph = 165;
+      state.showZones = true;
+      state.showShortwaves = true;
+      state.playing = true;
+      document.getElementById('speed-slider').value = 165;
+      document.getElementById('toggle-zones').checked = true;
+      document.getElementById('toggle-shortwaves').checked = true;
+      document.getElementById('play-label').textContent = 'Pause';
+      document.querySelectorAll('.season-btn').forEach(b => {
+        b.className = b.dataset.season === 'winter'
+          ? 'season-btn px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 transition'
+          : 'season-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      });
+      document.querySelectorAll('.pattern-btn').forEach(b => {
+        b.className = b.dataset.pattern === 'wavy'
+          ? 'pattern-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 border border-sky-400/50 text-sky-200 transition'
+          : 'pattern-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      });
+      updateKPIs();
+    });
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const yNorm = (e.clientY - rect.top) / rect.height;
+      const approxLat = Math.round(78 - yNorm * 66);
+      let zone = 'Mid-latitude transition zone';
+      if (approxLat >= 50) zone = 'Cold Polar Air Mass (Polar Jet boundary)';
+      else if (approxLat <= 34) zone = 'Warm Subtropical Air Mass (Subtropical Jet zone)';
+      document.getElementById('canvas-inspect').textContent = `Inspected ~${approxLat}°N — ${zone}`;
+    });
+
+    document.getElementById('topic-pills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.topic-btn');
+      if (btn) renderTopic(btn.dataset.topic);
+    });
+
+    document.getElementById('quiz-container').addEventListener('click', (e) => {
+      const btn = e.target.closest('.quiz-opt');
+      if (!btn) return;
+      const qIdx = Number(btn.dataset.q);
+      const oIdx = Number(btn.dataset.o);
+      if (state.quizAnswers[qIdx] === undefined) {
+        state.quizAnswers[qIdx] = oIdx;
+        renderQuiz();
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('load', () => {
+      if (window.lucide) lucide.createIcons();
+      resizeCanvas();
+      updateKPIs();
+      renderTopic('coriolis');
+      renderQuiz();
+      requestAnimationFrame(drawFrame);
+    });
+  </script>
+</body>
+</html>
